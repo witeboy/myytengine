@@ -30,9 +30,6 @@ APP_ORIGIN          = "https://myytengine.rcinc.app"
 
 MEDIA_PUBLIC_BASE   = "https://media.radiantmemory.ca"    # only used when MEDIA_BACKEND="r2"
 ALLOWED_ORIGINS     = "http://localhost:5173,https://myytengine.vercel.app,https://myytengine.rcinc.app"
-NEON_AUTH_JWKS_URL  = "https://ep-red-sunset-axfihokp.neonauth.c-4.us-east-2.aws.neon.tech/neondb/auth/.well-known/jwks.json"
-NEON_AUTH_ISSUER    = "https://ep-red-sunset-axfihokp.neonauth.c-4.us-east-2.aws.neon.tech"
-NEON_AUTH_AUDIENCE  = "https://ep-red-sunset-axfihokp.neonauth.c-4.us-east-2.aws.neon.tech"
 
 # ── Secrets — set with `wrangler secret put <NAME>`, never committed ──────────
 #   KEYVAULT_MASTER_KEY      base64 of 32 random bytes:  openssl rand -base64 32
@@ -42,6 +39,11 @@ NEON_AUTH_AUDIENCE  = "https://ep-red-sunset-axfihokp.neonauth.c-4.us-east-2.aws
 #
 # Provider API keys are NOT set here. They are BYOK: entered by the user in
 # Settings, encrypted under KEYVAULT_MASTER_KEY and stored in D1.
+
+# Auth tables: Railway Postgres, pooled by Cloudflare Hyperdrive (src/lib/pg.ts).
+[[hyperdrive]]
+binding = "HYPERDRIVE"
+id      = "663216dbff34484daedb8987b747ab9d"
 
 [[d1_databases]]
 binding       = "DB"

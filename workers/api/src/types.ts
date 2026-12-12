@@ -37,7 +37,9 @@ export interface Env {
   /** Public origin of the SPA, e.g. https://myytengine.rcinc.app. The Worker sits
    *  behind a Vercel rewrite, so the request URL cannot supply this. */
   APP_ORIGIN?: string;
-  /** Neon Postgres connection string — AUTH TABLES ONLY. Secret. */
+  /** Railway Postgres (auth tables only) through Cloudflare Hyperdrive. */
+  HYPERDRIVE?: Hyperdrive;
+  /** Direct Postgres connection string, used when HYPERDRIVE is not bound (local, tests). Secret. */
   AUTH_DATABASE_URL?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;   // SECRET
@@ -51,9 +53,6 @@ export interface Env {
 
   MEDIA_PUBLIC_BASE: string;     // R2 backend only (no trailing slash)
   ALLOWED_ORIGINS: string;       // comma-separated exact origins
-  NEON_AUTH_JWKS_URL: string;
-  NEON_AUTH_ISSUER: string;
-  NEON_AUTH_AUDIENCE: string;
 }
 
 export interface User {
