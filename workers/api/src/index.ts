@@ -12,7 +12,6 @@
 import { authenticate } from './middleware/auth';
 import { handleDb } from './routes/db';
 import { handleAuth } from './routes/auth';
-import { proxyNeonAuth } from './routes/neon-auth';
 import { listKeys, removeKey, setKey, testAllKeys, testKey, updateSettings } from './routes/keys';
 import { makeKeyResolver } from './lib/vault';
 import { FUNCTIONS } from './fn/registry';
@@ -43,12 +42,6 @@ export default {
       } catch (e) {
         return fail(e, cors);
       }
-    }
-
-    // Neon managed auth relay. Retained until the self-hosted cutover is signed
-    // off so a rollback is a config change rather than a redeploy.
-    if (path === '/api/neon-auth' || path.startsWith('/api/neon-auth/')) {
-      return proxyNeonAuth(req, env);
     }
 
     try {

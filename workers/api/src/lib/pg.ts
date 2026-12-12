@@ -1,27 +1,20 @@
-// Neon Postgres access for the auth tables.
+// Postgres access for the auth tables (Railway Postgres, reached through the
+// HYPERDRIVE binding in production).
 //
-// The rest of the app lives in D1; Postgres holds identity only, which is the
-// same split every other rcinc.app app uses and keeps the "Neon is AUTH ONLY"
-// rule from the migration plan intact.
-//
-// `neon()` speaks Postgres over HTTP, so it works inside a Worker with no TCP
-// socket and no connection pool to manage. One round trip per statement, which
-// is the right shape for auth: a handful of small queries per request.
+// The rest of the app lives in D1; Postgres holds identity only, the same split
+// every other rcinc.app app uses.
 
-import { neon } from '@neondatabase/serverless';
+import { createClient, type Sql } from './pgcompat';
 import type { Env } from '../types';
 
-export type Sql = ReturnType<typeof neon>;
-
-let cached: { url: string; sql: Sql } | null = null;
+export type { Sql };
 
 /**
  * Accepts the forms a connection string actually arrives in.
  *
- * The Neon console offers both a bare URL and a ready-to-run `psql '…'`
- * command, and a value pasted into a terminal prompt often keeps its quotes or
- * a trailing newline. `neon()` rejects all of those with the same unhelpful
- * message, so normalise here rather than making setup a guessing game.
+ * A value copied as a ready-to-run `psql '…'` command, or pasted into a terminal
+ * prompt, often keeps its quotes or a trailing newline. Normalise here rather
+ * than making setup a guessing game.
  */
 export function normalizeConnectionString(raw: string): string {
   let value = String(raw).trim();
@@ -52,8 +45,12 @@ function shapeOf(value: string): string {
  * concatenated into the statement.
  */
 export function db(env: Env): Sql {
+  if (env.HYPERDRIVE) {
+    const pooled = env.HYPERDRIVE.connectionString;
+    return createClient(() => pooled);
+  }
   if (!env.AUTH_DATABASE_URL) {
-    throw new Error('AUTH_DATABASE_URL is not configured — set it with `wrangler secret put`.');
+    throw new Error('AUTH_DATABASE_URL is not configured — bind HYPERDRIVE or set it with `wrangler secret put`.');
   }
   const url = normalizeConnectionString(env.AUTH_DATABASE_URL);
 
@@ -62,13 +59,10 @@ export function db(env: Env): Sql {
       'AUTH_DATABASE_URL is not a Postgres connection string. Expected ' +
         'postgresql://user:password@host/dbname — got ' +
         shapeOf(url) +
-        '. The Neon console gives this under Connect; the auth service URL (…neonauth…) is a different value.',
+        '.',
     );
   }
-  // Workers reuse an isolate across requests; rebuilding the client per request
-  // would discard its keep-alive state for no benefit.
-  if (!cached || cached.url !== url) cached = { url, sql: neon(url) };
-  return cached.sql;
+  return createClient(() => url);
 }
 
 /** First row of a result set, or null. Mirrors `one()` in the other apps. */
